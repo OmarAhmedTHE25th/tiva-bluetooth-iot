@@ -49,7 +49,7 @@ include_directories(
 )
 
 # Grab all source files
-file(GLOB_RECURSE SOURCES "src/*.c" "startup/*.c")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.c" "startup/*.c")
 
 add_executable(${CMAKE_PROJECT_NAME}.elf ${SOURCES})
 

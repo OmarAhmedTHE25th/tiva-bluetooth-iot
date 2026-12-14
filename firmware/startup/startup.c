@@ -8,6 +8,7 @@ extern uint32_t _sbss;
 extern uint32_t _ebss;
 
 int main(void);
+void SystickHandler(void);
 
 void Reset_Handler(void) {
     // Copy .data section to SRAM
@@ -47,5 +48,5 @@ void (* const g_pfnVectors[])(void) = {
     Default_Handler, // Debug Monitor
     0,
     Default_Handler, // PendSV
-    Default_Handler  // SysTick
+    SystickHandler          // SysTick
 };

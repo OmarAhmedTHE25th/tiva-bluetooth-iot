@@ -20,9 +20,9 @@ controller:
 
 The current `main.c` is a small GPIO demonstration that turns the blue
 on-board LED on while the PF0 switch is pressed. The Bluetooth protocol and
-peripheral modules are implemented as separate components, but they still need
-to be initialized and connected from the application loop before the complete
-smart-home behavior runs on hardware.
+peripheral modules are separate components and still need to be initialized
+and connected from the application loop before the complete smart-home
+behavior runs on hardware.
 
 ## Repository structure
 
@@ -32,21 +32,27 @@ smart-home behavior runs on hardware.
 │   ├── CMakeLists.txt          # Cross-compilation and firmware build rules
 │   ├── inc/                    # Public headers and TM4C123 register definitions
 │   │   ├── board_pins.h        # Board pin mapping
+│   │   ├── adc.h               # ADC0 sequencer 3 interface
 │   │   ├── door_sensor.h       # Door sensor interface
 │   │   ├── protocol.h          # Home state and Bluetooth protocol interface
 │   │   ├── relay.h             # Lamp and plug relay interface
+│   │   ├── lm35.h              # LM35 temperature interface
 │   │   ├── temp_sensor.h       # Temperature sensor interface
-│   │   ├── timer.h             # Timer interface
+│   │   ├── timer.h             # Timer compatibility interface
+│   │   ├── systick.h           # SysTick timebase interface
 │   │   ├── tm4c123gh6pm.h      # MCU peripheral register definitions
 │   │   └── uart_bt.h           # Bluetooth UART interface
 │   ├── src/                    # C application and peripheral implementations
 │   │   ├── main.c              # Current GPIO demonstration entry point
 │   │   ├── protocol.c          # Command parsing and home-state management
+│   │   ├── adc.c               # ADC0 driver
+│   │   ├── lm35.c              # LM35 sampling and conversion
+│   │   ├── systick.c           # 1 ms timebase and one-second flag
 │   │   ├── uart_bt.c           # UART1 Bluetooth transport
 │   │   ├── relay.c             # Relay driver implementation
 │   │   ├── door_sensor.c       # Door sensor driver implementation
-│   │   ├── temp_sensor.c       # Temperature sensor driver implementation
-│   │   └── timer.c             # Timer driver implementation
+│   │   ├── temp_sensor.c       # Temperature sensor compatibility adapter
+│   │   └── timer.c             # Timer compatibility adapter
 │   └── startup/
 │       ├── startup.c           # Reset handler and interrupt vector table
 │       └── tm4c123gh6pm.ld     # TM4C123 linker script
@@ -88,6 +94,22 @@ It produces:
 
 The toolchain must provide `arm-none-eabi-gcc` and
 `arm-none-eabi-objcopy`.
+
+## Analog sampling and timer
+
+The analog sampling and timer modules follow the “Firmware: Analog Pipeline &
+Sampling Timers” section in the supplied lab HTML. The ADC0 sequencer samples
+the LM35 on PE3/AIN0; the LM35 driver averages 16 readings and returns
+temperature in tenths of a degree Celsius. SysTick provides a 1 ms timebase
+and a read-and-clear one-second flag. The startup vector routes SysTick to
+`SystickHandler()`.
+
+The existing `TempSensor_*` and `Timer_*` functions forward to the supplied
+`LM35_*` and `SysTick_*` APIs. Initialize the sensor and timer from the
+application, enable global interrupts, then check `Timer_SecondElapsed()`
+before reading the temperature. The existing GPIO-demo `main.c` is unchanged
+and does not start analog sampling by itself. The ADC driver configures PE3,
+so use AIN0/channel 0 for this LM35 setup.
 
 ## Hardware target
 
