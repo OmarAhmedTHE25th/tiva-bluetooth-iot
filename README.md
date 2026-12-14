@@ -18,11 +18,10 @@ controller:
 - Activates a temperature alarm when the measured temperature exceeds a
   configurable limit.
 
-The current `main.c` is a small GPIO demonstration that turns the blue
-on-board LED on while the PF0 switch is pressed. The Bluetooth protocol and
-peripheral modules are separate components and still need to be initialized
-and connected from the application loop before the complete smart-home
-behavior runs on hardware.
+`main.c` initializes and connects the relay, door-sensor, temperature-sensor,
+Bluetooth UART, protocol, and timer modules. Its main loop processes Bluetooth
+commands, reports debounced door-state changes, and samples the LM35 once per
+second to update the temperature and alarm state.
 
 ## Repository structure
 
@@ -43,7 +42,7 @@ behavior runs on hardware.
 │   │   ├── tm4c123gh6pm.h      # MCU peripheral register definitions
 │   │   └── uart_bt.h           # Bluetooth UART interface
 │   ├── src/                    # C application and peripheral implementations
-│   │   ├── main.c              # Current GPIO demonstration entry point
+│   │   ├── main.c              # Application initialization and main loop
 │   │   ├── protocol.c          # Command parsing and home-state management
 │   │   ├── adc.c               # ADC0 driver
 │   │   ├── lm35.c              # LM35 sampling and conversion
@@ -102,21 +101,25 @@ It produces:
 The toolchain must provide `arm-none-eabi-gcc` and
 `arm-none-eabi-objcopy`.
 
-## Analog sampling and timer
+## Application and peripherals
 
-The analog sampling and timer modules follow the “Firmware: Analog Pipeline &
-Sampling Timers” section in the supplied lab HTML. The ADC0 sequencer samples
-the LM35 on PE3/AIN0; the LM35 driver averages 16 readings and returns
-temperature in tenths of a degree Celsius. SysTick provides a 1 ms timebase
-and a read-and-clear one-second flag. The startup vector routes SysTick to
-`SystickHandler()`.
+At startup, `main.c` enables the Cortex-M4 FPU, disables interrupts while
+initializing modules, then enables interrupts before entering the main loop.
+SysTick provides a 1 ms timebase used for temperature sampling and door
+debouncing. The startup vector routes SysTick and GPIO Port A interrupts to
+their handlers.
 
-The existing `TempSensor_*` and `Timer_*` functions forward to the supplied
-`LM35_*` and `SysTick_*` APIs. Initialize the sensor and timer from the
-application, enable global interrupts, then check `Timer_SecondElapsed()`
-before reading the temperature. The existing GPIO-demo `main.c` is unchanged
-and does not start analog sampling by itself. The ADC driver configures PE3,
-so use AIN0/channel 0 for this LM35 setup.
+The ADC0 sequencer samples the LM35 on PE3/AIN0 and averages 16 readings.
+`TempSensor_ReadC()` returns the result in degrees Celsius. The main loop
+reports the initial temperature at startup and then refreshes it every second;
+`Protocol_UpdateTemperature()` also evaluates and reports alarm-state changes.
+The door sensor on PA4 uses an interrupt to detect edges and is debounced in
+the main loop. Relays on PA2 and PA3 are initialized off and controlled by
+Bluetooth commands.
+
+The SysTick setup assumes a 16 MHz system clock, and UART1 uses the 16 MHz
+PIOSC for its 9600-baud configuration. Update the timer and UART configuration
+if the board clock setup changes.
 
 ## Hardware target
 

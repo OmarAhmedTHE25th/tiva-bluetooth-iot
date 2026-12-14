@@ -25,8 +25,18 @@
 
 #define TEMP_PERIOD_MS  1000U
 
+static void enable_fpu(void)
+{
+    volatile uint32_t * const cpacr = (volatile uint32_t *)0xE000ED88U;
+    *cpacr |= (0xFU << 20);
+    __asm volatile ("dsb\n\tisb" ::: "memory");
+}
+
 int main(void)
 {
+    __asm volatile ("cpsid i" ::: "memory");
+    enable_fpu();
+
     /* ---- Init order matters ---- */
     Timer_Init();          /* time base first                              */
     Relay_Init();          /* before Protocol_Init (it calls Relay_Set*)   */
@@ -38,6 +48,8 @@ int main(void)
     /* First real reading, so the app does not start at the 25.0 default */
     Protocol_UpdateTemperature(TempSensor_ReadC());
     uint32_t last_temp_ms = Timer_Millis();
+
+    __asm volatile ("cpsie i" ::: "memory");
 
     while (1) {
         uint32_t now = Timer_Millis();
