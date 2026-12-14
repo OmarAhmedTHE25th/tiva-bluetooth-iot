@@ -76,16 +76,23 @@ lines such as `LAMP:1`, `TEMP:25.0`, and `ALARM:0`.
 
 ## Building
 
-Install an ARM GNU toolchain and CMake, then configure and build from the
-firmware directory:
+Install CMake and an ARM GNU toolchain in the same environment that runs
+CMake, then configure and build from the firmware directory. For WSL:
 
-```powershell
+```bash
+sudo apt update
+sudo apt install cmake gcc-arm-none-eabi
 cd firmware
-cmake -S . -B build -G Ninja
-cmake --build build
+cmake -S . -B cmake-build-wsl
+cmake --build cmake-build-wsl
 ```
 
+Run those commands from the repository root in WSL.
 The CMake configuration targets an ARM Cortex-M4 with hardware floating point.
+For Windows builds, use Windows CMake with the Windows ARM GNU toolchain.
+Do not use the Windows `.exe` compiler from WSL or share a CMake build
+directory between Windows and WSL; CMake caches absolute paths and
+environment-specific compiler settings.
 It produces:
 
 - `tiva_smart_home.elf` - debug-symbol firmware image

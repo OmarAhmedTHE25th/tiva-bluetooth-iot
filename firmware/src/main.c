@@ -1,50 +1,59 @@
-#include <tm4c123gh6pm.h>
-#define RED_LED 1<<1
-#define BLUE_LED 1 << 2
-// function to configure:
-// PF2 as output LED
-// PF0 as input Switch
-static void DIO_init()
+/*
+ * main.c - Home Appliances Control (CSE322 project)
+ *
+ * Ties all modules together:
+ *   relay.c        PA2 lamp / PA3 plug relays
+ *   door_sensor.c  PA4 magnetic door switch (interrupt + debounce)
+ *   temp_sensor.c  LM35 on PE3 (ADC0)
+ *   uart_bt.c      HC-05 on UART1 (PB0/PB1), 9600 baud
+ *   protocol.c     text commands / replies with the mobile app
+ *   timer.c        1 ms SysTick time base
+ *
+ * Main loop (never blocks for long):
+ *   1. handle any command line from the app
+ *   2. report a real door change  -> DOOR:OPEN / DOOR:CLOSED
+ *   3. every 1000 ms read the LM35 -> TEMP:xx.x (+ ALARM:x on change)
+ */
+#include <stdint.h>
+#include <stdbool.h>
+#include "timer.h"
+#include "relay.h"
+#include "door_sensor.h"
+#include "temp_sensor.h"
+#include "uart_bt.h"
+#include "protocol.h"
+
+#define TEMP_PERIOD_MS  1000U
+
+int main(void)
 {
-    // 1. Power port F
-    SYSCTL_RCGCGPIO_R |= 1 << 5;
+    /* ---- Init order matters ---- */
+    Timer_Init();          /* time base first                              */
+    Relay_Init();          /* before Protocol_Init (it calls Relay_Set*)   */
+    DoorSensor_Init();
+    TempSensor_Init();
+    UART_BT_Init();
+    Protocol_Init(DoorSensor_IsOpen());
 
-    // 2. wait until port is up
-    while ((SYSCTL_PRGPIO_R & 1<<5) == 0) {}
+    /* First real reading, so the app does not start at the 25.0 default */
+    Protocol_UpdateTemperature(TempSensor_ReadC());
+    uint32_t last_temp_ms = Timer_Millis();
 
-    // 3. unlock the port
-    GPIO_PORTF_LOCK_R = 0x4c4f434b;
+    while (1) {
+        uint32_t now = Timer_Millis();
 
-    // 4. unlock PF2 & PF0
-    GPIO_PORTF_CR_R  |= (1 << 2 | 1 << 0);
+        /* 1. Commands from the app: LAMP, PLUG, LIMIT, STATUS? */
+        Protocol_ProcessIncoming();
 
-    // 5.A Set the direction (PF2 ==> Output ==> Set)
-    GPIO_PORTF_DIR_R |= 1 << 2;
-
-    // 5.B Set the direction (PF0 ==> Input ==> Clear)
-    GPIO_PORTF_DIR_R &= ~(1 << 0);
-
-    // 6.B Set Pull resistor for input pin
-    // Pull up (1) ==> not pressed, (0) ==> pressed
-    GPIO_PORTF_PUR_R |= 1 << 0;
-
-    // 7. Digital Enable PF2 & PF0
-    GPIO_PORTF_DEN_R |= 1 << 2 | 1 << 0;
-}
-int main()
-{
-    DIO_init();
-    //blue led , pin 2, bit = 4 , value = 16
-    while(1)
-    {
-        // if switch is pressed
-        if ((GPIO_PORTF_DATA_R & 1<< 0) == 0){
-            // LED ON
-            GPIO_PORTF_DATA_R |= BLUE_LED;
+        /* 2. Door: report only debounced, real changes */
+        if (DoorSensor_Process(now)) {
+            Protocol_UpdateDoor(DoorSensor_IsOpen());
         }
-        else {
-            //LED OFF
-            GPIO_PORTF_DATA_R &= ~(BLUE_LED);
+
+        /* 3. Temperature every second (alarm is evaluated inside) */
+        if ((uint32_t)(now - last_temp_ms) >= TEMP_PERIOD_MS) {
+            last_temp_ms += TEMP_PERIOD_MS;     /* fixed rate, no drift */
+            Protocol_UpdateTemperature(TempSensor_ReadC());
         }
     }
 }

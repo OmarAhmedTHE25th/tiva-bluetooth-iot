@@ -1,4 +1,4 @@
-﻿#include "temp_sensor.h"
+#include "temp_sensor.h"
 #include "lm35.h"
 
 void TempSensor_Init(void)
@@ -9,4 +9,9 @@ void TempSensor_Init(void)
 int16_t TempSensor_ReadTenths(void)
 {
     return LM35_ReadTenths();
+}
+
+float TempSensor_ReadC(void)
+{
+    return (float)TempSensor_ReadTenths() / 10.0f;
 }
