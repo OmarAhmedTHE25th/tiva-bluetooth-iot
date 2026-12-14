@@ -15,7 +15,6 @@
  *   3. every 1000 ms read the LM35 -> TEMP:xx.x (+ ALARM:x on change)
  */
 #include <stdint.h>
-#include <stdbool.h>
 #include "timer.h"
 #include "relay.h"
 #include "door_sensor.h"
@@ -63,7 +62,7 @@ int main(void)
         }
 
         /* 3. Temperature every second (alarm is evaluated inside) */
-        if ((uint32_t)(now - last_temp_ms) >= TEMP_PERIOD_MS) {
+        if (now - last_temp_ms >= TEMP_PERIOD_MS) {
             last_temp_ms += TEMP_PERIOD_MS;     /* fixed rate, no drift */
             Protocol_UpdateTemperature(TempSensor_ReadC());
         }
