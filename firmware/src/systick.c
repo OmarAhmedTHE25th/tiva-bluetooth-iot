@@ -35,17 +35,3 @@ uint32_t Millis(void)
 {
     return msTicks;
 }
-
-/**
- * @brief Checks and consumes the once-per-second notification.
- * @return 1 when at least one second elapsed, otherwise 0.
- */
-uint8_t SysTick_SecondElapsed(void)
-{
-    if (secondFlag)
-    {
-        secondFlag = 0;
-        return 1;
-    }
-    return 0;
-}

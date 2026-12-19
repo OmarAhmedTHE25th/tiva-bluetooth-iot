@@ -15,7 +15,7 @@
  *   3. every 1000 ms read the LM35 -> TEMP:xx.x (+ ALARM:x on change)
  */
 #include <stdint.h>
-#include "timer.h"
+#include "systick.h"
 #include "relay.h"
 #include "door_sensor.h"
 #include "temp_sensor.h"
@@ -44,7 +44,7 @@ int main(void)
     enable_fpu();
 
     /* ---- Init order matters ---- */
-    Timer_Init();          /* time base first                              */
+    SysTick_Init();        /* time base first                              */
     Relay_Init();          /* before Protocol_Init (it calls Relay_Set*)   */
     DoorSensor_Init();
     TempSensor_Init();
@@ -53,12 +53,12 @@ int main(void)
 
     /* First real reading, so the app does not start at the 25.0 default */
     Protocol_UpdateTemperature(TempSensor_ReadC());
-    uint32_t last_temp_ms = Timer_Millis();
+    uint32_t last_temp_ms = Millis();
 
     __asm volatile ("cpsie i" ::: "memory");
 
     while (1) {
-        uint32_t now = Timer_Millis();
+        uint32_t now = Millis();
 
         /* 1. Commands from the app: LAMP, PLUG, LIMIT, STATUS? */
         Protocol_ProcessIncoming();
