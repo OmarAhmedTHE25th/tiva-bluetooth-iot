@@ -24,6 +24,9 @@
 
 #define TEMP_PERIOD_MS  1000U
 
+/**
+ * @brief Enables the Cortex-M4 floating-point coprocessor.
+ */
 static void enable_fpu(void)
 {
     volatile uint32_t * const cpacr = (volatile uint32_t *)0xE000ED88U;
@@ -31,6 +34,10 @@ static void enable_fpu(void)
     __asm volatile ("dsb\n\tisb" ::: "memory");
 }
 
+/**
+ * @brief Initializes all hardware modules and runs the main control loop.
+ * @return Never returns during normal operation.
+ */
 int main(void)
 {
     __asm volatile ("cpsid i" ::: "memory");

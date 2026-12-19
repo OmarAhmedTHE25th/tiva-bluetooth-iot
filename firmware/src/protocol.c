@@ -6,7 +6,11 @@
 
 static HomeState_t state;
 
-// Helper: formats integer to ASCII string
+/**
+ * @brief Converts a signed integer into an ASCII decimal string.
+ * @param val Integer value to format.
+ * @param buf Destination buffer for the resulting text.
+ */
 static void int_to_str(int32_t val, char *buf) {
     char tmp[12];
     int i = 0;
@@ -35,7 +39,10 @@ static void int_to_str(int32_t val, char *buf) {
     buf[pos] = '\0';
 }
 
-// Helper: formats "TEMP:XX.X" without needing printf float support
+/**
+ * @brief Formats a temperature as TEMP:XX.X and sends it over Bluetooth.
+ * @param temp_c Temperature in degrees Celsius.
+ */
 static void send_temp_line(float temp_c) {
     char msg[24] = "TEMP:";
     char num[12];
@@ -58,6 +65,9 @@ static void send_temp_line(float temp_c) {
     UART_BT_SendLine(msg);
 }
 
+/**
+ * @brief Updates and reports the alarm state when the temperature threshold changes.
+ */
 static void evaluate_alarm(void) {
     bool should_alarm = (state.current_temp > (float)state.temp_limit);
     if (should_alarm != state.alarm_active) {
@@ -66,6 +76,10 @@ static void evaluate_alarm(void) {
     }
 }
 
+/**
+ * @brief Initializes the application state and turns both relays off.
+ * @param initial_door_open Initial debounced door state.
+ */
 void Protocol_Init(bool initial_door_open) {
     state.lamp_on = false;
     state.plug_on = false;
@@ -78,6 +92,9 @@ void Protocol_Init(bool initial_door_open) {
     Relay_SetPlug(false);
 }
 
+/**
+ * @brief Sends the complete current lamp, plug, door, temperature, and alarm state.
+ */
 void Protocol_SendFullStatus(void) {
     UART_BT_SendLine(state.lamp_on ? "LAMP:1" : "LAMP:0");
     UART_BT_SendLine(state.plug_on ? "PLUG:1" : "PLUG:0");
@@ -86,6 +103,9 @@ void Protocol_SendFullStatus(void) {
     UART_BT_SendLine(state.alarm_active ? "ALARM:1" : "ALARM:0");
 }
 
+/**
+ * @brief Polls and processes one complete incoming Bluetooth command.
+ */
 void Protocol_ProcessIncoming(void) {
     UART_BT_Poll();
     if (!UART_BT_HasLine()) {
@@ -133,12 +153,20 @@ void Protocol_ProcessIncoming(void) {
     }
 }
 
+/**
+ * @brief Stores and reports a new temperature, then reevaluates the alarm.
+ * @param temp_c Latest temperature in degrees Celsius.
+ */
 void Protocol_UpdateTemperature(float temp_c) {
     state.current_temp = temp_c;
     send_temp_line(temp_c);
     evaluate_alarm();
 }
 
+/**
+ * @brief Stores and reports a door state change.
+ * @param door_open true when the door is open, false when it is closed.
+ */
 void Protocol_UpdateDoor(bool door_open) {
     if (door_open != state.door_open) {
         state.door_open = door_open;
@@ -146,6 +174,10 @@ void Protocol_UpdateDoor(bool door_open) {
     }
 }
 
+/**
+ * @brief Provides read access to the shared application state.
+ * @return Pointer to the current HomeState_t structure.
+ */
 const HomeState_t* Protocol_GetState(void) {
     return &state;
 }

@@ -4,6 +4,9 @@
 static volatile uint32_t msTicks = 0;
 static volatile uint8_t secondFlag = 0;
 
+/**
+ * @brief Configures the SysTick timer to generate a 1 ms interrupt.
+ */
 void SysTick_Init(void)
 {
     NVIC_ST_CTRL_R = 0;
@@ -12,6 +15,9 @@ void SysTick_Init(void)
     NVIC_ST_CTRL_R = 0x07;
 }
 
+/**
+ * @brief Advances the millisecond counter and sets a flag once per second.
+ */
 void SystickHandler(void)
 {
     msTicks++;
@@ -21,11 +27,19 @@ void SystickHandler(void)
     }
 }
 
+/**
+ * @brief Returns the elapsed system time in milliseconds.
+ * @return Millisecond counter maintained by the SysTick interrupt.
+ */
 uint32_t Millis(void)
 {
     return msTicks;
 }
 
+/**
+ * @brief Checks and consumes the once-per-second notification.
+ * @return 1 when at least one second elapsed, otherwise 0.
+ */
 uint8_t SysTick_SecondElapsed(void)
 {
     if (secondFlag)

@@ -1,6 +1,10 @@
 #include "adc.h"
 #include "tm4c123gh6pm.h"
 
+/**
+ * @brief Initializes ADC0 sample sequencer 3 for one analog input channel.
+ * @param channel 4-bit ADC input channel number to sample.
+ */
 void ADC_Init(uint8_t channel)
 {
     volatile uint32_t delay;
@@ -25,6 +29,10 @@ void ADC_Init(uint8_t channel)
     ADC0_ACTSS_R |= 0x08;
 }
 
+/**
+ * @brief Starts an ADC conversion and waits until sample sequencer 3 completes.
+ * @return 12-bit ADC conversion result.
+ */
 uint16_t ADC_Read(void)
 {
     uint16_t result;
@@ -40,6 +48,11 @@ uint16_t ADC_Read(void)
     return result;
 }
 
+/**
+ * @brief Converts a 12-bit ADC code to an approximate millivolt value.
+ * @param adcValue Raw ADC conversion result.
+ * @return Voltage in millivolts for a 3.3 V reference.
+ */
 uint32_t ADC_ToMillivolts(uint16_t adcValue)
 {
     return (adcValue * 3300UL) / 4095UL;

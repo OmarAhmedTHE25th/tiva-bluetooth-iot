@@ -5,7 +5,11 @@
 static bool lamp_on = false;
 static bool plug_on = false;
 
-/* Drive one relay pin, taking the module's active level into account. */
+/**
+ * @brief Drives one relay pin while accounting for active-low or active-high hardware.
+ * @param pin GPIO pin mask for the relay.
+ * @param on Desired logical relay state.
+ */
 static void relay_write(uint32_t pin, bool on)
 {
 #if RELAY_ACTIVE_LOW
@@ -20,6 +24,9 @@ static void relay_write(uint32_t pin, bool on)
     }
 }
 
+/**
+ * @brief Configures relay GPIO pins and initializes both relays to off.
+ */
 void Relay_Init(void)
 {
     /* 1. Clock Port A and wait until it is ready */
@@ -44,17 +51,34 @@ void Relay_Init(void)
     plug_on = false;
 }
 
+/**
+ * @brief Sets the lamp relay state and updates cached application state.
+ * @param on true to energize the lamp relay, false to turn it off.
+ */
 void Relay_SetLamp(bool on)
 {
     lamp_on = on;
     relay_write(LAMP_RELAY_PIN, on);
 }
 
+/**
+ * @brief Sets the plug relay state and updates cached application state.
+ * @param on true to energize the plug relay, false to turn it off.
+ */
 void Relay_SetPlug(bool on)
 {
     plug_on = on;
     relay_write(PLUG_RELAY_PIN, on);
 }
 
+/**
+ * @brief Reports whether the lamp relay is logically on.
+ * @return true when the lamp relay is on, false otherwise.
+ */
 bool Relay_IsLampOn(void) { return lamp_on; }
+
+/**
+ * @brief Reports whether the plug relay is logically on.
+ * @return true when the plug relay is on, false otherwise.
+ */
 bool Relay_IsPlugOn(void) { return plug_on; }

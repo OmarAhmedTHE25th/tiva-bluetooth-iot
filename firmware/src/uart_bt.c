@@ -5,6 +5,9 @@ static char rx_buffer[BT_RX_BUFFER_SIZE];
 static uint16_t rx_index = 0;
 static volatile bool line_ready = false;
 
+/**
+ * @brief Configures UART1 and PB0/PB1 for 9600 baud Bluetooth serial I/O.
+ */
 void UART_BT_Init(void) {
     // 1. Enable clocks for UART1 and GPIO Port B
     SYSCTL_RCGCUART_R |= SYSCTL_RCGCUART_R1;
@@ -34,6 +37,9 @@ void UART_BT_Init(void) {
     UART1_CTL_R  = UART_CTL_UARTEN | UART_CTL_TXE | UART_CTL_RXE;
 }
 
+/**
+ * @brief Reads available UART bytes and assembles one newline-terminated line.
+ */
 void UART_BT_Poll(void) {
     while (((UART1_FR_R & UART_FR_RXFE) == 0) && !line_ready) {
         char c = (char)(UART1_DR_R & 0xFF);
@@ -57,10 +63,19 @@ void UART_BT_Poll(void) {
     }
 }
 
+/**
+ * @brief Checks whether a complete received line is waiting.
+ * @return true when a line is ready, false otherwise.
+ */
 bool UART_BT_HasLine(void) {
     return line_ready;
 }
 
+/**
+ * @brief Copies the completed received line and clears the ready state.
+ * @param dest Destination buffer for the received text.
+ * @param max_len Total size of the destination buffer.
+ */
 void UART_BT_GetLine(char *dest, uint16_t max_len) {
     if (!line_ready || max_len == 0) {
         return;
@@ -75,17 +90,29 @@ void UART_BT_GetLine(char *dest, uint16_t max_len) {
     line_ready = false;
 }
 
+/**
+ * @brief Blocks until UART space is available and sends one character.
+ * @param c Character to transmit.
+ */
 void UART_BT_SendChar(char c) {
     while ((UART1_FR_R & UART_FR_TXFF) != 0) {}
     UART1_DR_R = (uint32_t)c;
 }
 
+/**
+ * @brief Sends a null-terminated string over the Bluetooth UART.
+ * @param str String to transmit.
+ */
 void UART_BT_SendString(const char *str) {
     while (*str != '\0') {
         UART_BT_SendChar(*str++);
     }
 }
 
+/**
+ * @brief Sends a string followed by a newline character.
+ * @param str String to transmit.
+ */
 void UART_BT_SendLine(const char *str) {
     UART_BT_SendString(str);
     UART_BT_SendChar('\n');

@@ -9,7 +9,10 @@ static bool     stable_open   = false;   /* last accepted (debounced) state */
 static bool     settling      = false;   /* waiting for the signal to settle */
 static uint32_t last_edge_ms  = 0;
 
-/* Raw pin read, converted to "open / closed" */
+/**
+ * @brief Reads the physical door switch pin and converts it to open/closed state.
+ * @return true for an open door according to the configured polarity.
+ */
 static bool door_read_raw(void)
 {
     bool pin_high = (GPIO_PORTA_DATA_R & DOOR_SWITCH_PIN) != 0;
@@ -20,6 +23,9 @@ static bool door_read_raw(void)
 #endif
 }
 
+/**
+ * @brief Configures PA4 as a door switch input with interrupt-based edge detection.
+ */
 void DoorSensor_Init(void)
 {
     /* 1. Clock Port A (harmless if relay.c already did it) */
@@ -51,14 +57,17 @@ void DoorSensor_Init(void)
     NVIC_EN0_R  = (1U << GPIOA_IRQ_NUM);
 }
 
+/**
+ * @brief Returns the last accepted, debounced door state.
+ * @return true when the door is open, false when it is closed.
+ */
 bool DoorSensor_IsOpen(void)
 {
     return stable_open;
 }
 
-/*
- * The ISR is kept very short: clear the flag and tell the main loop
- * "something moved". All the debounce work happens in DoorSensor_Process().
+/**
+ * @brief Handles GPIO Port A edge interrupts and schedules debounce processing.
  */
 void GPIOPortA_Handler(void)
 {
@@ -68,6 +77,11 @@ void GPIOPortA_Handler(void)
     }
 }
 
+/**
+ * @brief Debounces recent switch edges and reports one confirmed state change.
+ * @param now_ms Current millisecond time value.
+ * @return true once a new stable state differs from the last accepted state.
+ */
 bool DoorSensor_Process(uint32_t now_ms)
 {
     /* Every new edge restarts the settle timer (this is what kills bounce) */
